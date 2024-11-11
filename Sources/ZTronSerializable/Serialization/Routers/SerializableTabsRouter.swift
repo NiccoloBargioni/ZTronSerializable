@@ -38,7 +38,7 @@ public final class SerializableTabsRouter: SerializableNode {
         // Router should have depth 2
         if router.getMaxDepth() > 2 {
             throw SerializableException.illegalArgumentException(
-                reason: "At the time of coding, tabs with slave tabs are not allowed in \(self.toString()). Consider checking logic"
+                reason: "At the time of coding, tabs with slave tabs are not allowed in \(self.toString()). Consider checking logic in \(self.toString())"
             )
         }
 
@@ -70,8 +70,8 @@ public final class SerializableTabsRouter: SerializableNode {
             return output
         }
         
-        for tool in allTabs {
-            if !(try tool.existsOn(db: db, with: foreignKeys, propagate: propagate)) {
+        for tab in allTabs {
+            if !(try tab.existsOn(db: db, with: foreignKeys, propagate: propagate)) {
                 return false
             }
         }
