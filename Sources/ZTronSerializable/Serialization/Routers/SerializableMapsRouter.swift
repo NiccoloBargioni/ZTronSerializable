@@ -5,7 +5,7 @@ import ZTronRouter
 import os
 
 public final class SerializableMapsRouter: SerializableNode {
-    private static let logger: os.Logger = .init(subsystem: "ZTronSerializable", category: "SerializableTabsRouter")
+    private static let logger: os.Logger = .init(subsystem: "ZTronSerializable", category: "SerializableMapsRouter")
     public let router: ZTronRouter<Empty, SerializableMapNode, Empty>
     
     public init() {
@@ -30,7 +30,7 @@ public final class SerializableMapsRouter: SerializableNode {
         
         if self.router.getMaxDepth() <= 1 {
             #if DEBUG
-            Self.logger.info("Attempted to serialize empty tools router for \(self.toString()).")
+            Self.logger.info("Attempted to serialize empty maps router for \(self.toString()).")
             #endif
             return
         }
