@@ -2,7 +2,7 @@ import Foundation
 import SQLite
 import ZTronDataModel
 
-public class SerializableImageNode: SerializableNode {
+public class SerializableImageNode: SerializableVisualMediaNode {
     private let name: String
     private let description: String
     private let position: Int
@@ -38,9 +38,11 @@ public class SerializableImageNode: SerializableNode {
             }
         }
                         
-        try DBMS.CRUD.insertIntoImage(
+        try DBMS.CRUD.insertIntoVisualMedia(
             or: .ignore,
             for: db,
+            type: .image,
+            format: nil,
             name: self.name,
             description: self.description,
             position: self.position,
