@@ -60,6 +60,36 @@ When `propagate` is set to `true`, the node is recursively written on the databa
 and desists to serialize if so, avoiding attempts to write records with the same primary key (which results in an exception), at the cost of more complexity. 
 
 
+## Schema migrations
+
+`ZTronSchema` declares the database schema once, as [ZTronMigrations](https://github.com/NiccoloBargioni/ZTronMigrations) models and triggers, together with the migrations that
+take an existing database to it. `ZTronSchema.makeMigrations(on:)` is what the host app runs at every launch (or at every app version change), before the data reconciliation of the
+routers, which assumes the current schema:
+
+```
+let db = try DBMS.openDB(caller: #function)
+
+// Schema: creates the tables on a new install, records `0001_initial` on a database written by `DBMS.make()`,
+// applies the migrations added since the last run. Must run outside a transaction.
+try ZTronSchema.makeMigrations(on: db)
+
+// Data: the sequence the app already runs.
+try DBMS.transaction(#function) { dbConnection in
+    try root.deleteDanglingReferencesOn(db: dbConnection, with: foreignKeys, propagate: true)
+    try root.writeTo(db: dbConnection, with: foreignKeys, shouldValidateFK: true)
+    try root.updateOn(db: dbConnection, with: foreignKeys, propagate: true)
+    return .commit
+}
+```
+
+In Django's terms this is `migrate --fake-initial`: `ZTronSchema.databaseState(of:)` tells a `.fresh` database (every migration runs) from a `.legacy` one written by
+`DBMS.make()` (the tables and triggers it lacks are created first, then `0001_initial` is recorded without running) and from one that is already `.migrated` (only new migrations run;
+an up-to-date database costs a few reads). `DBMS.make()` does not need to run anymore.
+`0002_schema_version_1_fixes` is the equivalent of `SchemaMigrator` version 1 of ZTronDataModel and is idempotent, so a version 0 database, a version 1 database and a new one all end up the same.
+
+To change the schema, edit the model or trigger in `ZTronSchema`, then add the migration that describes the change to `ZTronSchema.migrations`. `MakeMigrationsTests` proves that a
+database built by the migrations is the one `DBMS.make()` builds, and that the production dump under `Tests/ZTronSerializableTests/Dump` migrates to it.
+
 ## Keep in mind
 
 ### Naming conventions
