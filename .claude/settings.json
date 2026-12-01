@@ -1,0 +1,26 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(swift test)",
+      "Bash(swift test *)",
+      "Bash(swift build)",
+      "Bash(swift build *)",
+      "Bash(xcrun simctl list *)",
+      "Bash(plutil -p *)",
+      "Bash(mdfind *)",
+      "Bash(xcodebuild -list *)",
+      "Bash(xcrun --find *)",
+      "mcp__xcode-tools__XcodeGrep",
+      "mcp__xcode-tools__XcodeRead",
+      "mcp__xcode-tools__XcodeGlob",
+      "mcp__xcode-tools__XcodeRefreshCodeIssuesInFile",
+      "mcp__xcode-tools__GetTestList",
+      "mcp__ccd_session_mgmt__get_usage",
+      "mcp__ccd_session_mgmt__list_events",
+      "mcp__ccd_session_mgmt__get_session",
+      "mcp__ccd_session_mgmt__search_session_transcripts",
+      "mcp__ccd_session_mgmt__list_sessions",
+      "mcp__terminal__read_terminal"
+    ]
+  }
+}

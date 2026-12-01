@@ -5,9 +5,10 @@ import PackageDescription
 
 let package = Package(
     name: "ZTronSerializable",
+    // ZTronSQLiteSwift and ZTronMigrations require iOS 15 and macOS 12.
     platforms: [
-        .macOS(.v11),
-        .iOS(.v14)
+        .macOS(.v12),
+        .iOS(.v15)
     ],
     products: [
         // Products define the executables and libraries a package produces, making them visible to other packages.
@@ -27,7 +28,10 @@ let package = Package(
             url: "https://github.com/NiccoloBargioni/ZTronRouter", branch: "main"
         ),
         .package(
-            url: "https://github.com/stephencelis/SQLite.swift.git", from: "0.15.3"
+            url: "https://github.com/NiccoloBargioni/ZTronSQLiteSwift", branch: "main"
+        ),
+        .package(
+            url: "https://github.com/NiccoloBargioni/ZTronMigrations", branch: "main"
         ),
     ],
     targets: [
@@ -39,7 +43,8 @@ let package = Package(
                 .product(name: "SwiftGraph", package: "SwiftGraph"),
                 .product(name: "ZTronDataModel", package: "ZTronDataModel"),
                 .product(name: "ZTronRouter", package: "ZTronRouter"),
-                .product(name: "SQLite", package: "SQLite.swift"),
+                .product(name: "SQLite", package: "ZTronSQLiteSwift"),
+                .product(name: "ZTronMigrations", package: "ZTronMigrations"),
             ],
             swiftSettings: [
                 .enableExperimentalFeature("StrictConcurrency=complete")
@@ -47,7 +52,11 @@ let package = Package(
         ),
         .testTarget(
             name: "ZTronSerializableTests",
-            dependencies: ["ZTronSerializable"]
+            dependencies: ["ZTronSerializable"],
+            resources: [
+                // A production database at schema version 0, for the legacy path of `ZTronSchema.makeMigrations`.
+                .copy("Dump")
+            ]
         ),
     ]
 )

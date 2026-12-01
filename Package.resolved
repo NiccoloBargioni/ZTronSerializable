@@ -1,5 +1,5 @@
 {
-  "originHash" : "4f158eb2c76c2c63fbe9a6e4806d75f7493eee8d83b8940885364496116caed8",
+  "originHash" : "198d8cb95bf47f6d500ee657b9121ab8b22a5f5206a5c28d41b212f3399fa3d5",
   "pins" : [
     {
       "identity" : "sqlite.swift",
@@ -56,12 +56,30 @@
       }
     },
     {
+      "identity" : "ztronmigrations",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/NiccoloBargioni/ZTronMigrations",
+      "state" : {
+        "branch" : "main",
+        "revision" : "f21bf73a8739efeedda50968b5e3907d98c1be30"
+      }
+    },
+    {
       "identity" : "ztronrouter",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/NiccoloBargioni/ZTronRouter",
       "state" : {
         "branch" : "main",
         "revision" : "01145e0ee3240299957e1252bc176a064981d85b"
+      }
+    },
+    {
+      "identity" : "ztronsqliteswift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/NiccoloBargioni/ZTronSQLiteSwift",
+      "state" : {
+        "branch" : "main",
+        "revision" : "7823129374ba7305b910503ad40d9c371f9644e5"
       }
     }
   ],
