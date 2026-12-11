@@ -2,30 +2,12 @@
   "originHash" : "198d8cb95bf47f6d500ee657b9121ab8b22a5f5206a5c28d41b212f3399fa3d5",
   "pins" : [
     {
-      "identity" : "sqlite.swift",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/stephencelis/SQLite.swift.git",
-      "state" : {
-        "branch" : "master",
-        "revision" : "eb9b2ee9d9b7f941ac883b0843557469ed567af2"
-      }
-    },
-    {
       "identity" : "swift-log",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-log.git",
       "state" : {
-        "revision" : "ce592ae52f982c847a4efc0dd881cc9eb32d29f2",
-        "version" : "1.6.4"
-      }
-    },
-    {
-      "identity" : "swift-toolchain-sqlite",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/swiftlang/swift-toolchain-sqlite",
-      "state" : {
-        "revision" : "b626d3002773b1a1304166643e7f118f724b2132",
-        "version" : "1.0.4"
+        "revision" : "a8e21d20ba39cdcbd148faf0ea78c7c28206449c",
+        "version" : "1.18.0"
       }
     },
     {
@@ -34,7 +16,7 @@
       "location" : "https://github.com/NickTheFreak97/SwiftGraph",
       "state" : {
         "branch" : "msa",
-        "revision" : "b239f9e24d5ab74108613cd1350cdd09262bbbd5"
+        "revision" : "fe474c30ec61b6be651a7f9a9701c964df0d6ee8"
       }
     },
     {
@@ -43,7 +25,7 @@
       "location" : "https://github.com/NickTheFreak97/ztron-routing-kit.git",
       "state" : {
         "branch" : "main",
-        "revision" : "a9fb1a82261ed77c8fe0dd2512da677047ab370d"
+        "revision" : "4c7d1ea544a5b3d7cc96e2547d4e8f2a26a4658f"
       }
     },
     {
@@ -52,7 +34,7 @@
       "location" : "https://github.com/NiccoloBargioni/ZTronDataModel",
       "state" : {
         "branch" : "main",
-        "revision" : "4d2d3c11a5d0e75021ea668564915ba8931bd93c"
+        "revision" : "093461bfa946869fb56997e4df2b7636f83e59e3"
       }
     },
     {
@@ -61,7 +43,7 @@
       "location" : "https://github.com/NiccoloBargioni/ZTronMigrations",
       "state" : {
         "branch" : "main",
-        "revision" : "f21bf73a8739efeedda50968b5e3907d98c1be30"
+        "revision" : "3193129eacab9b14a23466a342f38fc12238c57f"
       }
     },
     {
@@ -70,7 +52,7 @@
       "location" : "https://github.com/NiccoloBargioni/ZTronRouter",
       "state" : {
         "branch" : "main",
-        "revision" : "01145e0ee3240299957e1252bc176a064981d85b"
+        "revision" : "c99e2640a17203fc1818d91be1dec9bcc9791bc0"
       }
     },
     {
