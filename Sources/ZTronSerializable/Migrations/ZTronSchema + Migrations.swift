@@ -16,7 +16,11 @@ extension ZTronSchema {
         }
 
         for trigger in Self.triggers {
-            migration = migration.createTrigger(trigger.name, on: trigger.model, trigger.sql, dependsOn: trigger.dependsOn)
+            migration = migration.createTrigger(
+                trigger.name, on: trigger.table, trigger.timing, trigger.event, when: trigger.condition, dependsOn: trigger.dependsOn
+            ) {
+                trigger.body
+            }
         }
 
         return migration
@@ -49,7 +53,11 @@ extension ZTronSchema {
             .models(Self.appLabel, Self.models)
 
         for trigger in Self.triggers {
-            migrator = migrator.trigger(Self.appLabel, trigger.name, on: trigger.model, trigger.sql, dependsOn: trigger.dependsOn)
+            migrator = migrator.trigger(
+                Self.appLabel, trigger.name, on: trigger.table, trigger.timing, trigger.event, when: trigger.condition, dependsOn: trigger.dependsOn
+            ) {
+                trigger.body
+            }
         }
 
         return migrator
