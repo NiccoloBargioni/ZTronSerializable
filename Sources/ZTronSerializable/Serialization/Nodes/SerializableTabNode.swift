@@ -6,21 +6,27 @@ import os
 /// - `TAB(name, position, iconName, map, game)`
 /// - `PK(name, map, game)`
 /// - `FK(map, game) REFERENCES MAP(name, game) ON DELETE CASCADE ON UPDATE CASCADE`
-public final class SerializableTabNode: SerializableNode {
+///
+/// Its attachments receive `SerializableToolForeignKeys`, which reference this tab.
+public final class SerializableTabNode: SerializableNodeHost {
+    public typealias AttachmentForeignKeys = SerializableToolForeignKeys
+
     @Lowercased private var name: String
     private let position: Int
     private let rating: Int
     private let tools: SerializableToolsRouter
+    public let attachments: SerializableAttachments
     
     private static let logger: os.Logger = .init()
     
-    public init(name: String, position: Int, rating: Int, tools: SerializableToolsRouter) {
+    public init(name: String, position: Int, rating: Int, tools: SerializableToolsRouter, attachments: [any SerializableNode] = []) {
         assert(rating >= 0 && rating <= 3)
         
         self.name = name
         self.position = position
         self.rating = rating
         self.tools = tools
+        self.attachments = .init(attachments)
     }
 
     public func writeTo(db: SQLite.Connection, with foreignKeys: any SerializableForeignKeys, shouldValidateFK: Bool) throws {
@@ -74,6 +80,12 @@ public final class SerializableTabNode: SerializableNode {
                 shouldValidateFK: shouldValidateFK
             )
         }
+        
+        try self.attachments.writeTo(
+            db: db,
+            with: SerializableToolForeignKeys(tab: self.name, tabFK: foreignKeys),
+            shouldValidateFK: shouldValidateFK
+        )
     }
     
     public func existsOn(db: SQLite.Connection, with foreignKeys: any SerializableForeignKeys, propagate: Bool) throws -> Bool {
@@ -101,6 +113,14 @@ public final class SerializableTabNode: SerializableNode {
                     if !toolExists {
                         return false
                     }
+                }
+                
+                if !(try self.attachments.existsOn(
+                    db: db,
+                    with: SerializableToolForeignKeys(tab: self.name, tabFK: foreignKeys),
+                    propagate: propagate
+                )) {
+                    return false
                 }
                 
                 #if DEBUG
@@ -149,6 +169,7 @@ public final class SerializableTabNode: SerializableNode {
         }
 
         try self.tools.deleteDanglingReferencesOn(db: db, with: SerializableToolForeignKeys(tab: self.name, tabFK: foreignKeys), propagate: propagate)
+        try self.attachments.deleteDanglingReferencesOn(db: db, with: SerializableToolForeignKeys(tab: self.name, tabFK: foreignKeys), propagate: propagate)
     }
     
     
@@ -160,6 +181,7 @@ public final class SerializableTabNode: SerializableNode {
         }
 
         try self.tools.updateOn(db: db, with: SerializableToolForeignKeys(tab: self.name, tabFK: foreignKeys), propagate: propagate)
+        try self.attachments.updateOn(db: db, with: SerializableToolForeignKeys(tab: self.name, tabFK: foreignKeys), propagate: propagate)
     }
 
 }

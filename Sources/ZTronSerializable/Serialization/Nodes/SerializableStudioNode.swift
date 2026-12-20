@@ -5,16 +5,22 @@ import os
 
 /// - `STUDIO(name, position, assetsImageName)`
 /// - `PK(name)`
-public final class SerializableStudioNode: SerializableNode {
+///
+/// Its attachments receive `SerializableGameForeignKeys`, which reference this studio.
+public final class SerializableStudioNode: SerializableNodeHost {
+    public typealias AttachmentForeignKeys = SerializableGameForeignKeys
+
     @Lowercased private var name: String
     private let position: Int
     private let games: SerializableGamesRouter
+    public let attachments: SerializableAttachments
     private static let logger: os.Logger = .init(subsystem: "ZTronSerializable", category: "SerializableStudioNode")
     
-    public init(name: String, position: Int, games: SerializableGamesRouter) {
+    public init(name: String, position: Int, games: SerializableGamesRouter, attachments: [any SerializableNode] = []) {
         self.name = name
         self.position = position
         self.games = games
+        self.attachments = .init(attachments)
     }
     
     
@@ -50,6 +56,8 @@ public final class SerializableStudioNode: SerializableNode {
                 shouldValidateFK: shouldValidateFK
             )
         }
+
+        try self.attachments.writeTo(db: db, with: SerializableGameForeignKeys(studio: self.name), shouldValidateFK: shouldValidateFK)
     }
     
     public func existsOn(db: SQLite.Connection, with foreignKeys: any SerializableForeignKeys, propagate: Bool) throws -> Bool {
@@ -60,6 +68,10 @@ public final class SerializableStudioNode: SerializableNode {
             Self.logger.info("Studio \(self.toString()) exists on db")
         }
         #endif
+        
+        if studioExists && propagate {
+            return try self.attachments.existsOn(db: db, with: SerializableGameForeignKeys(studio: self.name), propagate: propagate)
+        }
         
         return studioExists
     }
@@ -86,6 +98,7 @@ public final class SerializableStudioNode: SerializableNode {
         }
 
         try self.games.deleteDanglingReferencesOn(db: db, with: SerializableGameForeignKeys(studio: self.name), propagate: propagate)
+        try self.attachments.deleteDanglingReferencesOn(db: db, with: SerializableGameForeignKeys(studio: self.name), propagate: propagate)
     }
     
     
@@ -97,5 +110,6 @@ public final class SerializableStudioNode: SerializableNode {
         }
 
         try self.games.updateOn(db: db, with: SerializableGameForeignKeys(studio: self.name), propagate: propagate)
+        try self.attachments.updateOn(db: db, with: SerializableGameForeignKeys(studio: self.name), propagate: propagate)
     }
 }

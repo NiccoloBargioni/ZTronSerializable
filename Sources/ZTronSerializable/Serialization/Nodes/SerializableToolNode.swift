@@ -6,12 +6,17 @@ import os
 /// - `TOOL(name, position, assetsImageName, tab, map, game)`
 /// - `PK(name, tab, map, game)`
 /// - `FK(tab, map, game) REFERENCES TAB(name, map, game) ON DELETE CASCADE ON UPDATE CASCADE`
-public final class SerializableToolNode: SerializableNode {
+///
+/// Its attachments receive `SerializableGalleryForeignKeys`, which reference this tool.
+public final class SerializableToolNode: SerializableNodeHost {
+    public typealias AttachmentForeignKeys = SerializableGalleryForeignKeys
+
     @Lowercased private var name: String
     private let position: Int
     private let assetsImageName: String
     private let _isSolver: Bool
     private let galleryRouters: [SerializableGalleryRouter]?
+    public let attachments: SerializableAttachments
     
     private static let logger: os.Logger = .init(subsystem: "ZTronSerializable", category: "SerializableToolNode")
 
@@ -20,11 +25,13 @@ public final class SerializableToolNode: SerializableNode {
         position: Int,
         assetsImageName: String,
         isSolver: Bool = false,
-        galleryRouter: SerializableGalleryRouter?
+        galleryRouter: SerializableGalleryRouter?,
+        attachments: [any SerializableNode] = []
     ) {
         self.name = name
         self.position = position
         self.assetsImageName = assetsImageName
+        self.attachments = .init(attachments)
         
         if let galleryRouter = galleryRouter {
             self.galleryRouters = [galleryRouter]
@@ -40,12 +47,14 @@ public final class SerializableToolNode: SerializableNode {
         position: Int,
         assetsImageName: String,
         isSolver: Bool = false,
-        galleryRouter: [SerializableGalleryRouter]
+        galleryRouter: [SerializableGalleryRouter],
+        attachments: [any SerializableNode] = []
     ) {
         self.name = name
         self.position = position
         self.assetsImageName = assetsImageName
         self.galleryRouters = galleryRouter
+        self.attachments = .init(attachments)
         
         if galleryRouter.count <= 0 {
             self._isSolver = true
@@ -110,6 +119,12 @@ public final class SerializableToolNode: SerializableNode {
                 )
             }
         }
+        
+        try self.attachments.writeTo(
+            db: db,
+            with: SerializableGalleryForeignKeys(tool: self.name, toolFK: foreignKeys),
+            shouldValidateFK: shouldValidateFK
+        )
     }
     
     public func existsOn(db: SQLite.Connection, with foreignKeys: any SerializableForeignKeys, propagate: Bool) throws -> Bool {
@@ -134,14 +149,24 @@ public final class SerializableToolNode: SerializableNode {
                         )
                     }
                     
-                    return exists
+                    guard exists else { return false }
+                    
+                    return try self.attachments.existsOn(
+                        db: db,
+                        with: SerializableGalleryForeignKeys(tool: self.name, toolFK: foreignKeys),
+                        propagate: propagate
+                    )
                 } else {
                     #if DEBUG
                     if toolExists {
                         Self.logger.info("Tool \(self.name) with FK: \(foreignKeys.toString()) exists on db")
                     }
                     #endif
-                    return toolExists
+                    return try self.attachments.existsOn(
+                        db: db,
+                        with: SerializableGalleryForeignKeys(tool: self.name, toolFK: foreignKeys),
+                        propagate: propagate
+                    )
                 }
             } else {
                 #if DEBUG
@@ -192,6 +217,8 @@ public final class SerializableToolNode: SerializableNode {
         try self.galleryRouters?.forEach { galleryRouter in
             try galleryRouter.deleteDanglingReferencesOn(db: db, with: SerializableGalleryForeignKeys(tool: self.name, toolFK: foreignKeys), propagate: propagate)
         }
+        
+        try self.attachments.deleteDanglingReferencesOn(db: db, with: SerializableGalleryForeignKeys(tool: self.name, toolFK: foreignKeys), propagate: propagate)
     }
     
     
@@ -205,6 +232,8 @@ public final class SerializableToolNode: SerializableNode {
         try self.galleryRouters?.forEach { galleryRouter in
             try galleryRouter.updateOn(db: db, with: SerializableGalleryForeignKeys(tool: self.name, toolFK: foreignKeys), propagate: propagate)
         }
+        
+        try self.attachments.updateOn(db: db, with: SerializableGalleryForeignKeys(tool: self.name, toolFK: foreignKeys), propagate: propagate)
     }
     
 }

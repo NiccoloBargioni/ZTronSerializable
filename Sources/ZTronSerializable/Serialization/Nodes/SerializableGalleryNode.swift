@@ -4,8 +4,10 @@ import ZTronRouter
 import ZTronDataModel
 import os
 
-public class SerializableGalleryNode: SerializableNode {
+/// Its attachments receive `SerializableImageForeignKeys`, which reference this gallery.
+public class SerializableGalleryNode: SerializableNodeHost {
     public typealias MediasRouter = ZTronRouter<Empty, any SerializableVisualMediaNode, SerializableImageNode.NavigationParameters>
+    public typealias AttachmentForeignKeys = SerializableImageForeignKeys
     
     @Lowercased private var name: String
     private let position: Int
@@ -13,6 +15,7 @@ public class SerializableGalleryNode: SerializableNode {
     private let searchToken: SerializableGallerySearchTokenNode?
     private let medias: MediasRouter
     private var didSerializeGallery: Bool = false
+    public let attachments: SerializableAttachments
     
     private static let logger: os.Logger = .init(subsystem: "ZTronSerializable", category: "SerializableGalleryNode")
     
@@ -21,13 +24,15 @@ public class SerializableGalleryNode: SerializableNode {
         position: Int,
         assetsImageName: String?,
         searchToken: SerializableGallerySearchTokenNode? = nil,
-        images: MediasRouter
+        images: MediasRouter,
+        attachments: [any SerializableNode] = []
     ) {
         self.name = name
         self.position = position
         self.assetsImageName = assetsImageName
         self.searchToken = searchToken
         self.medias = images
+        self.attachments = .init(attachments)
     }
     
     public func getName() -> String {
@@ -150,6 +155,8 @@ public class SerializableGalleryNode: SerializableNode {
                 .writeTo(db: db, with: imageFK, shouldValidateFK: shouldValidateFK)
             }
         }
+        
+        try self.attachments.writeTo(db: db, with: SerializableImageForeignKeys(gallery: self.name, galleryFK: foreignKeys), shouldValidateFK: shouldValidateFK)
     }
     
     public func existsOn(db: SQLite.Connection, with foreignKeys: SerializableForeignKeys, propagate: Bool) throws -> Bool {
@@ -159,6 +166,18 @@ public class SerializableGalleryNode: SerializableNode {
             )
         }
         
+        guard try self.galleryAndMediasExistOn(db: db, with: foreignKeys, propagate: propagate) else {
+            return false
+        }
+        
+        guard propagate else { return true }
+        
+        return try self.attachments.existsOn(db: db, with: SerializableImageForeignKeys(gallery: self.name, galleryFK: foreignKeys), propagate: propagate)
+    }
+    
+    
+    /// Whether this gallery, its search token and its medias exist on `db`, without looking at its attachments.
+    private func galleryAndMediasExistOn(db: SQLite.Connection, with foreignKeys: SerializableGalleryForeignKeys, propagate: Bool) throws -> Bool {
         // If a gallery search token exists, verify that it's on the db
         if let searchToken = self.searchToken {
             if !(try searchToken.existsOn(
@@ -352,6 +371,8 @@ public class SerializableGalleryNode: SerializableNode {
         ) { imageModel in
             return firstLevelOfMastersImages[imageModel.getName()] == nil
         }
+        
+        try self.attachments.deleteDanglingReferencesOn(db: db, with: SerializableImageForeignKeys(gallery: self.name, galleryFK: foreignKeys), propagate: propagate)
     }
     
     
@@ -481,7 +502,8 @@ public class SerializableGalleryNode: SerializableNode {
                 try mediaNode.updateOn(db: db, with: SerializableImageForeignKeys(gallery: self.name, galleryFK: foreignKeys), propagate: propagate)
             }
         }
-
+        
+        try self.attachments.updateOn(db: db, with: SerializableImageForeignKeys(gallery: self.name, galleryFK: foreignKeys), propagate: propagate)
     }
 }
 

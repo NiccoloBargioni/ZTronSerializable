@@ -2,25 +2,31 @@ import Foundation
 import SQLite
 import ZTronDataModel
 
-public class SerializableImageNode: SerializableVisualMediaNode {
+/// Its attachments receive `SerializableImageOverlayForeignKeys`, which reference this image.
+public class SerializableImageNode: SerializableVisualMediaNode, SerializableNodeHost {
+    public typealias AttachmentForeignKeys = SerializableImageOverlayForeignKeys
+
     private let name: String
     private let description: String
     private let position: Int
     private let searchLabel: String?
     internal let overlays: [any OverlaySerializableNode]
+    public let attachments: SerializableAttachments
 
     public init(
         name: String,
         description: String,
         position: Int,
         searchLabel: String? = nil,
-        overlays: [any OverlaySerializableNode] = []
+        overlays: [any OverlaySerializableNode] = [],
+        attachments: [any SerializableNode] = []
     ) {
         self.name = name
         self.description = description
         self.position = position
         self.searchLabel = searchLabel
         self.overlays = overlays
+        self.attachments = .init(attachments)
     }
     
     public func writeTo(db: Connection, with foreignKeys: any SerializableForeignKeys, shouldValidateFK: Bool = false) throws {
@@ -64,6 +70,8 @@ public class SerializableImageNode: SerializableVisualMediaNode {
                 shouldValidateFK: shouldValidateFK
             )
         }
+        
+        try self.attachments.writeTo(db: db, with: SerializableImageOverlayForeignKeys(image: self.name, imageFK: foreignKeys), shouldValidateFK: shouldValidateFK)
     }
     
     public func existsOn(db: Connection, with foreignKeys: SerializableForeignKeys, propagate: Bool) throws -> Bool {
@@ -102,7 +110,7 @@ public class SerializableImageNode: SerializableVisualMediaNode {
                     }
                 }
                 
-                return true
+                return try self.attachments.existsOn(db: db, with: SerializableImageOverlayForeignKeys(image: self.name, imageFK: foreignKeys), propagate: propagate)
             }
         }
     }
@@ -174,6 +182,8 @@ public class SerializableImageNode: SerializableVisualMediaNode {
                game: foreignKeys.getGame()
            )
        }
+        
+        try self.attachments.deleteDanglingReferencesOn(db: db, with: SerializableImageOverlayForeignKeys(image: self.name, imageFK: foreignKeys), propagate: propagate)
     }
 
     public func updateOn(db: SQLite.Connection, with foreignKeys: any SerializableForeignKeys, propagate: Bool) throws {
@@ -256,6 +266,8 @@ public class SerializableImageNode: SerializableVisualMediaNode {
                 try overlayNode.updateOn(db: db, with: SerializableImageOverlayForeignKeys(image: self.name, imageFK: foreignKeys), propagate: propagate)
             }
         }
+        
+        try self.attachments.updateOn(db: db, with: SerializableImageOverlayForeignKeys(image: self.name, imageFK: foreignKeys), propagate: propagate)
     }
 
 }

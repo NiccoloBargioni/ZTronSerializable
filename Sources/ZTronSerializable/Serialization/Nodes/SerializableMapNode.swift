@@ -6,16 +6,22 @@ import os
 /// - `MAP(name, position, assetsImageName, game)`
 /// - `PK(name, game)`
 /// - `FK(game) REFERENCES GAME(name) ON DELETE CASCADE ON UPDATE CASCADE`
-public final class SerializableMapNode: SerializableNode {
+///
+/// Its attachments receive `SerializableTabForeignKeys`, which reference this map.
+public final class SerializableMapNode: SerializableNodeHost {
+    public typealias AttachmentForeignKeys = SerializableTabForeignKeys
+
     private static let logger: os.Logger = .init(subsystem: "ZTronSerializable", category: "SerializableMapNode")
     @Lowercased private var name: String
     private let position: Int
     private let tabs: SerializableTabsRouter
+    public let attachments: SerializableAttachments
     
-    public init(name: String, position: Int, tabs: SerializableTabsRouter) {
+    public init(name: String, position: Int, tabs: SerializableTabsRouter, attachments: [any SerializableNode] = []) {
         self.name = name
         self.position = position
         self.tabs = tabs
+        self.attachments = .init(attachments)
     }
     
     
@@ -56,6 +62,12 @@ public final class SerializableMapNode: SerializableNode {
                 with: SerializableTabForeignKeys(map: self.name, mapFK: foreignKeys),
                 shouldValidateFK: shouldValidateFK
             )
+        
+        try self.attachments.writeTo(
+            db: db,
+            with: SerializableTabForeignKeys(map: self.name, mapFK: foreignKeys),
+            shouldValidateFK: shouldValidateFK
+        )
     }
     
     public func existsOn(db: SQLite.Connection, with foreignKeys: any SerializableForeignKeys, propagate: Bool) throws -> Bool {
@@ -68,6 +80,14 @@ public final class SerializableMapNode: SerializableNode {
         if mapExists {
             if propagate {
                 if !(try self.tabs.existsOn(
+                    db: db,
+                    with: SerializableTabForeignKeys(map: self.name, mapFK: foreignKeys),
+                    propagate: propagate
+                )) {
+                    return false
+                }
+                
+                if !(try self.attachments.existsOn(
                     db: db,
                     with: SerializableTabForeignKeys(map: self.name, mapFK: foreignKeys),
                     propagate: propagate
@@ -122,6 +142,12 @@ public final class SerializableMapNode: SerializableNode {
             with: SerializableTabForeignKeys(map: self.name, mapFK: foreignKeys),
             propagate: propagate
         )
+        
+        try self.attachments.deleteDanglingReferencesOn(
+            db: db,
+            with: SerializableTabForeignKeys(map: self.name, mapFK: foreignKeys),
+            propagate: propagate
+        )
     }
     
     
@@ -133,6 +159,12 @@ public final class SerializableMapNode: SerializableNode {
         }
 
         try self.tabs.updateOn(
+            db: db,
+            with: SerializableTabForeignKeys(map: self.name, mapFK: foreignKeys),
+            propagate: propagate
+        )
+        
+        try self.attachments.updateOn(
             db: db,
             with: SerializableTabForeignKeys(map: self.name, mapFK: foreignKeys),
             propagate: propagate

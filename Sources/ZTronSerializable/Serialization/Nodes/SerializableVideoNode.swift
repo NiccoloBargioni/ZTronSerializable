@@ -2,25 +2,32 @@ import Foundation
 import SQLite
 import ZTronDataModel
 
-public class SerializableVideoNode: SerializableVisualMediaNode {
+/// Its attachments receive `SerializableImageOverlayForeignKeys`, which reference this video: it is a visual media like
+/// images, identified by its name in the gallery.
+public class SerializableVideoNode: SerializableVisualMediaNode, SerializableNodeHost {
+    public typealias AttachmentForeignKeys = SerializableImageOverlayForeignKeys
+
     private let name: String
     private let `extension`: String
     private let description: String
     private let position: Int
     private let searchLabel: String?
+    public let attachments: SerializableAttachments
 
     public init(
         name: String,
         extension: String,
         description: String,
         position: Int,
-        searchLabel: String? = nil
+        searchLabel: String? = nil,
+        attachments: [any SerializableNode] = []
     ) {
         self.name = name
         self.extension = `extension`
         self.description = description
         self.position = position
         self.searchLabel = searchLabel
+        self.attachments = .init(attachments)
     }
     
     public func writeTo(db: Connection, with foreignKeys: any SerializableForeignKeys, shouldValidateFK: Bool = false) throws {
@@ -53,7 +60,8 @@ public class SerializableVideoNode: SerializableVisualMediaNode {
             tool: foreignKeys.getTool(),
             gallery: foreignKeys.getGallery()
         )
-
+        
+        try self.attachments.writeTo(db: db, with: SerializableImageOverlayForeignKeys(image: self.name, imageFK: foreignKeys), shouldValidateFK: shouldValidateFK)
     }
     
     public func existsOn(db: Connection, with foreignKeys: SerializableForeignKeys, propagate: Bool) throws -> Bool {
@@ -72,6 +80,10 @@ public class SerializableVideoNode: SerializableVisualMediaNode {
             tool: foreignKeys.getTool(),
             gallery: foreignKeys.getGallery()
         )
+        
+        if videoExists && propagate {
+            return try self.attachments.existsOn(db: db, with: SerializableImageOverlayForeignKeys(image: self.name, imageFK: foreignKeys), propagate: propagate)
+        }
         
         return videoExists
     }
@@ -109,25 +121,26 @@ public class SerializableVideoNode: SerializableVisualMediaNode {
     }
     
     
-    /// - Note: At the time no cleanup is necessary for video nodes
+    /// - Note: At the time no cleanup is necessary for video nodes, other than what their attachments do.
     public func deleteDanglingReferencesOn(db: SQLite.Connection, with foreignKeys: any SerializableForeignKeys, propagate: Bool) throws {
-        guard let _ = foreignKeys as? SerializableImageForeignKeys else {
-            throw SerializableException.illegalArgumentException(
-                reason: "foreignKeys expected tfirstLevelOfMastersImageso be of type SerializableImageForeignKeys in \(#function) on type \(#file)"
-            )
-        }
-        
-        
-    }
-    
-    /// - Note: At the time no update is necessary for video nodes
-    public func updateOn(db: SQLite.Connection, with foreignKeys: any SerializableForeignKeys, propagate: Bool) throws {
-        guard let _ = foreignKeys as? SerializableImageForeignKeys else {
+        guard let foreignKeys = foreignKeys as? SerializableImageForeignKeys else {
             throw SerializableException.illegalArgumentException(
                 reason: "foreignKeys expected to be of type SerializableImageForeignKeys in \(#function) on type \(#file)"
             )
         }
         
+        try self.attachments.deleteDanglingReferencesOn(db: db, with: SerializableImageOverlayForeignKeys(image: self.name, imageFK: foreignKeys), propagate: propagate)
+    }
+    
+    /// - Note: At the time no update is necessary for video nodes, other than what their attachments do.
+    public func updateOn(db: SQLite.Connection, with foreignKeys: any SerializableForeignKeys, propagate: Bool) throws {
+        guard let foreignKeys = foreignKeys as? SerializableImageForeignKeys else {
+            throw SerializableException.illegalArgumentException(
+                reason: "foreignKeys expected to be of type SerializableImageForeignKeys in \(#function) on type \(#file)"
+            )
+        }
+        
+        try self.attachments.updateOn(db: db, with: SerializableImageOverlayForeignKeys(image: self.name, imageFK: foreignKeys), propagate: propagate)
     }
 
 }

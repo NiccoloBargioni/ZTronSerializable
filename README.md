@@ -60,6 +60,84 @@ When `propagate` is set to `true`, the node is recursively written on the databa
 and desists to serialize if so, avoiding attempts to write records with the same primary key (which results in an exception), at the cost of more complexity. 
 
 
+## Products
+
+The package offers two libraries; depend on the one you need:
+
+| Product | Contents |
+| --- | --- |
+| `ZTronSerializableCore` | What it takes to define serializable nodes of your own: `SerializableNode`, `SerializableForeignKeys`, `EmptyFK`, `SerializableNodeHost` and `SerializableAttachments`, `SerializableException`, `ForeignKey`, `Lowercased` and `Validator.validatePositions`. It depends on SQLite only: no ZTron node, router or validator, no ZTronDataModel. |
+| `ZTronSerializable` | The ZTron nodes (studios down to images, videos and overlays), their foreign keys, routers and validators, and the `ZTronSchema` migrations. It includes and re-exports `ZTronSerializableCore`, so `import ZTronSerializable` gives access to everything, as before the split. |
+
+```swift
+.product(name: "ZTronSerializableCore", package: "ZTronSerializable") // protocols to define your own nodes
+.product(name: "ZTronSerializable", package: "ZTronSerializable")     // ZTron nodes, routers, validators and migrations, plus the core
+```
+
+
+## Defining your own nodes
+
+A node is a `SerializableNode`: it writes its own row and its subtree, tells whether they exist, deletes the rows below it that it no longer contains, and updates them. It receives the
+foreign keys that reference its parent as `any SerializableForeignKeys`, and casts them to the type it expects. `validate(on:)` returns the first foreign key that references nothing, as a
+`ForeignKey`; each module names its own entities:
+
+```swift
+import SQLite
+import ZTronSerializableCore
+
+extension ForeignKey {
+    static let folder = ForeignKey("folder")
+}
+
+final class NoteForeignKeys: SerializableForeignKeys {
+    let folder: String
+
+    func validate(on db: Connection) throws -> ForeignKey? {
+        return try (db.scalar("SELECT COUNT(*) FROM FOLDER WHERE name = ?", self.folder) as? Int64) == 1 ? nil : .folder
+    }
+    // ...
+}
+```
+
+The ZTron entities are `.studio`, `.game`, `.map`, `.tab`, `.tool`, `.gallery` and `.image`. `ForeignKey` used to be an enum of those: a `switch` over it now needs a `default` case.
+
+### Attaching nodes to the ZTron tree
+
+To serialize a table of your own along with the ZTron rows it references, attach its node to the ZTron node it references, either through the `attachments:` parameter of its
+initializer or later with `attach(_:)`:
+
+```swift
+let tool = SerializableToolNode(name: "armillary", position: 0, assetsImageName: "armillary.icon", galleryRouter: nil)
+tool.attach(SolverStateNode(...))
+```
+
+Studios, games, maps, tabs, tools, galleries, images and videos are `SerializableNodeHost`s. A host passes every operation on to its attachments, after its own work, with the foreign keys
+that reference its own row, `AttachmentForeignKeys`:
+
+| Host | `AttachmentForeignKeys` |
+| --- | --- |
+| `SerializableStudioNode` | `SerializableGameForeignKeys` |
+| `SerializableGameNode` | `SerializableMapForeignKeys` |
+| `SerializableMapNode` | `SerializableTabForeignKeys` |
+| `SerializableTabNode` | `SerializableToolForeignKeys` |
+| `SerializableToolNode` | `SerializableGalleryForeignKeys` |
+| `SerializableGalleryNode` | `SerializableImageForeignKeys` |
+| `SerializableImageNode`, `SerializableVideoNode` | `SerializableImageOverlayForeignKeys` |
+
+```swift
+guard let tool = foreignKeys as? SerializableToolNode.AttachmentForeignKeys else { throw ... }
+// tool.getTool(), tool.getTab(), tool.getMap(), tool.getGame()
+```
+
+- `writeTo` writes the attachments after the host's row and subtree.
+- `existsOn` with `propagate: true` also requires every attachment to exist; with `propagate: false` only the host is checked. A missing attachment is therefore enough for
+  `writeIfNotExists(propagate: true)` to write again.
+- `deleteDanglingReferencesOn` and `updateOn` reach every attachment, with the `propagate` flag the host received.
+
+Your own nodes can host attachments too: conform to `SerializableNodeHost`, keep a `SerializableAttachments`, and pass each operation on to it, as the ZTron nodes do. Galleries also take
+media of your own (any `SerializableVisualMediaNode`) and images take overlays of your own (any `OverlaySerializableNode`).
+
+
 ## Schema migrations
 
 `ZTronSchema` declares the database schema once, as [ZTronMigrations](https://github.com/NiccoloBargioni/ZTronMigrations) models and triggers, together with the migrations that

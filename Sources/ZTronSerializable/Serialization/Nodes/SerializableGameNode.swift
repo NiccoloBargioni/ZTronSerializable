@@ -6,16 +6,22 @@ import os
 /// - `GAME(name, position, assetsImageName, studio)`
 /// - `PK(name)`
 /// - `FK(studio) REFERENCES STUDIO(name) ON DELETE CASCADE ON UPDATE CASCADE`
-public final class SerializableGameNode: SerializableNode {
+///
+/// Its attachments receive `SerializableMapForeignKeys`, which reference this game.
+public final class SerializableGameNode: SerializableNodeHost {
+    public typealias AttachmentForeignKeys = SerializableMapForeignKeys
+
     @Lowercased private var name: String
     private let position: Int
     private let maps: SerializableMapsRouter
+    public let attachments: SerializableAttachments
     private static let logger: os.Logger = .init(subsystem: "ZTronSerializable", category: "SerializableGameNode")
     
-    public init(name: String, position: Int, maps: SerializableMapsRouter) {
+    public init(name: String, position: Int, maps: SerializableMapsRouter, attachments: [any SerializableNode] = []) {
         self.name = name
         self.position = position
         self.maps = maps
+        self.attachments = .init(attachments)
     }
     
     public func writeTo(db: SQLite.Connection, with foreignKeys: any SerializableForeignKeys, shouldValidateFK: Bool) throws {
@@ -62,6 +68,7 @@ public final class SerializableGameNode: SerializableNode {
         )
 
         try self.maps.writeTo(db: db, with: SerializableMapForeignKeys(game: self.name), shouldValidateFK: shouldValidateFK)
+        try self.attachments.writeTo(db: db, with: SerializableMapForeignKeys(game: self.name), shouldValidateFK: shouldValidateFK)
     }
     
     public func existsOn(db: SQLite.Connection, with foreignKeys: any SerializableForeignKeys, propagate: Bool) throws -> Bool {
@@ -76,6 +83,10 @@ public final class SerializableGameNode: SerializableNode {
         if gameExists {
             if propagate {
                 if !(try maps.existsOn(db: db, with: SerializableMapForeignKeys(game: self.name), propagate: propagate)) {
+                    return false
+                }
+                
+                if !(try self.attachments.existsOn(db: db, with: SerializableMapForeignKeys(game: self.name), propagate: propagate)) {
                     return false
                 }
                 
@@ -120,6 +131,7 @@ public final class SerializableGameNode: SerializableNode {
         }
 
         try self.maps.deleteDanglingReferencesOn(db: db, with: SerializableMapForeignKeys(game: self.name), propagate: propagate)
+        try self.attachments.deleteDanglingReferencesOn(db: db, with: SerializableMapForeignKeys(game: self.name), propagate: propagate)
     }
     
     
@@ -131,5 +143,6 @@ public final class SerializableGameNode: SerializableNode {
         }
 
         try self.maps.updateOn(db: db, with: SerializableMapForeignKeys(game: self.name), propagate: propagate)
+        try self.attachments.updateOn(db: db, with: SerializableMapForeignKeys(game: self.name), propagate: propagate)
     }
 }
